@@ -6,7 +6,23 @@
     ".github",
     "megalinter-reports",
     ".*",
-    "*-megalinter_file_names_cspell.txt"
+    "*-megalinter_file_names_cspell.txt",
+    "check_smartarray.sh"
   ],
-  "words": ["Klintrup", "Codacy"]
+  "words": [
+    "Klintrup",
+    "Codacy",
+    "NRPE",
+    "camcontrol",
+    "devlist",
+    "smartarray",
+    "systemcalls",
+    "devicestring",
+    "soren",
+    "Schug",
+    "Gallasch",
+    "Fromme",
+    "Mikael",
+    "Antonsen"
+  ]
 }
