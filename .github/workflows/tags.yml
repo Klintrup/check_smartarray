@@ -11,19 +11,19 @@ jobs:
   tag-major:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Update major version tag
       run: |
-        VERSION=${GITHUB_REF#refs/tags/}
+        VERSION="${GITHUB_REF#refs/tags/}"
         # if VERSION is v1.2.3, MAJOR is v1
-        MAJOR=${VERSION%%.*}
+        MAJOR="${VERSION%%.*}"
         git config --global user.name 'Søren Klintrup'
         git config --global user.email 'Klintrup@users.noreply.github.com'
         # check if ${MAJOR} matches regex "v[0-9]+"
-        if [[ ${MAJOR} =~ ^v[0-9]+$ ]]
+        if [[ "${MAJOR}" =~ ^v[0-9]+$ ]]
         then
-          git tag -f ${MAJOR}
-          git push origin ${MAJOR} --force
+          git tag -f "${MAJOR}"
+          git push origin "${MAJOR}" --force
         else
           echo "${MAJOR} does not match regex v[0-9]+"
           exit 1
@@ -31,19 +31,19 @@ jobs:
   tag-majorminor:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Update major/minor version tag
       run: |
-        VERSION=${GITHUB_REF#refs/tags/}
+        VERSION="${GITHUB_REF#refs/tags/}"
         # if VERSION is v1.2.3, MAJORMINOR is v1.2
-        MAJORMINOR=${VERSION%.*}
+        MAJORMINOR="${VERSION%.*}"
         git config --global user.name 'Søren Klintrup'
         git config --global user.email 'Klintrup@users.noreply.github.com'
         # check if ${MAJORMINOR} matches regex "v[0-9]+.[0-9]+"
-        if [[ ${MAJORMINOR} =~ ^v[0-9]+\.[0-9]+$ ]]
+        if [[ "${MAJORMINOR}" =~ ^v[0-9]+\.[0-9]+$ ]]
         then
-          git tag -f ${MAJORMINOR}
-          git push origin ${MAJORMINOR} --force
+          git tag -f "${MAJORMINOR}"
+          git push origin "${MAJORMINOR}" --force
         else
           echo "${MAJORMINOR} does not match regex v[0-9]+\.[0-9]+"
           exit 1
