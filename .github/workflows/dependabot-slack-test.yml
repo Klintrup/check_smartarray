@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions: {}
     env:
-      SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
+      SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK_TEST }}
     steps:
       - name: Send test notification
         if: env.SLACK_WEBHOOK != ''
