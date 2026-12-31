@@ -12,13 +12,10 @@ permissions: {}
 
 jobs:
   notify:
-    uses: Klintrup/shared-workflows/.github/workflows/dependabot-slack.yml@ec22d684045ab4a006011729b419fb2942af230f
+    uses: Klintrup/shared-workflows/.github/workflows/dependabot-slack.yml@912275ee3d96fdc541beb1862df2640b6fc75c24
     permissions:
       contents: read
       issues: read
       pull-requests: read
-    with:
-      slack-mention: U19E5RFML
-      dependabot-assignee: Klintrup
     secrets:
       slack_webhook: ${{ secrets.SLACK_WEBHOOK }}

@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   megalinter:
-    uses: Klintrup/shared-workflows/.github/workflows/megalinter.yml@ec22d684045ab4a006011729b419fb2942af230f # v0.1.0
+    uses: Klintrup/shared-workflows/.github/workflows/megalinter.yml@912275ee3d96fdc541beb1862df2640b6fc75c24
     permissions:
       contents: write
       issues: write
