@@ -74,6 +74,7 @@ jobs:
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           REPOSITORY: ${{ github.repository }}
           RUN_STARTED_AT: ${{ github.event.workflow_run.run_started_at }}
+          RUN_COMPLETED_AT: ${{ github.event.workflow_run.updated_at }}
         shell: bash
         run: |
           pr=$(gh api "repos/$REPOSITORY/commits/$HEAD_SHA/pulls" \
@@ -113,13 +114,33 @@ jobs:
 
           number=$(jq -r '.number' <<< "$pr")
           url=$(jq -r '.url' <<< "$pr")
+          merged_at=$(gh api "repos/$REPOSITORY/pulls/$number" --jq '.merged_at // ""')
+          merged_during_run=false
+          if [[ -n "$merged_at" && "$merged_at" > "$RUN_STARTED_AT" && "$merged_at" < "$RUN_COMPLETED_AT" ]]; then
+            merged_during_run=true
+          fi
+
           assigned=$(gh api --paginate "repos/$REPOSITORY/issues/$number/events" |
             jq -s --arg started_at "$RUN_STARTED_AT" \
               '[.[][] | select(.event == "assigned" and .assignee.login == "Klintrup" and .actor.login == "github-actions[bot]" and .created_at >= $started_at)] | length > 0')
 
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "update-type=$update_type" >> "$GITHUB_OUTPUT"
+          echo "merged-during-run=$merged_during_run" >> "$GITHUB_OUTPUT"
           echo "automatically-assigned=$assigned" >> "$GITHUB_OUTPUT"
+      - name: Notify merged minor or patch update
+        if: >-
+          github.event.workflow_run.conclusion == 'success' &&
+          steps.pr.outputs.merged-during-run == 'true' &&
+          (steps.pr.outputs.update-type == 'minor' || steps.pr.outputs.update-type == 'patch')
+        uses: rtCamp/action-slack-notify@133a271f54f5c7a719f2b2c94eb67c03b98dc151 # v2.4.1
+        env:
+          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
+          SLACK_USERNAME: ${{ github.event.repository.name }}
+          SLACK_FOOTER: ""
+          SLACK_TITLE: Dependabot merged
+          SLACK_MESSAGE: "${{ steps.pr.outputs.url }}"
+          MSG_MINIMAL: true
       - name: Notify assigned major update
         if: steps.pr.outputs.update-type == 'major' && steps.pr.outputs.automatically-assigned == 'true'
         uses: rtCamp/action-slack-notify@133a271f54f5c7a719f2b2c94eb67c03b98dc151 # v2.4.1
