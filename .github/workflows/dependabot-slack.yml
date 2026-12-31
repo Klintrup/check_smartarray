@@ -36,8 +36,7 @@ jobs:
         env:
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
           SLACK_FOOTER: ""
-          SLACK_TITLE: "${{ github.event.repository.name }}: Dependabot merged"
-          SLACK_MESSAGE: "${{ github.event.pull_request.html_url }}"
+          SLACK_MESSAGE: "${{ github.event.repository.name }}: Dependabot minor/patch update merged: ${{ github.event.pull_request.html_url }}"
           MSG_MINIMAL: true
   dependabot-workflow-notification:
     if: >-
@@ -120,8 +119,7 @@ jobs:
         env:
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
           SLACK_FOOTER: ""
-          SLACK_TITLE: "${{ github.event.repository.name }}: Dependabot merged"
-          SLACK_MESSAGE: "${{ steps.pr.outputs.url }}"
+          SLACK_MESSAGE: "${{ github.event.repository.name }}: Dependabot minor/patch update merged: ${{ steps.pr.outputs.url }}"
           MSG_MINIMAL: true
       - name: Notify assigned major update
         if: steps.pr.outputs.update-type == 'major' && steps.pr.outputs.automatically-assigned == 'true'
@@ -129,8 +127,7 @@ jobs:
         env:
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
           SLACK_FOOTER: ""
-          SLACK_TITLE: "${{ github.event.repository.name }}: Dependabot major update"
-          SLACK_MESSAGE: "<@U19E5RFML> ${{ steps.pr.outputs.url }}"
+          SLACK_MESSAGE: "${{ github.event.repository.name }}: Dependabot major update assigned to <@U19E5RFML>: ${{ steps.pr.outputs.url }}"
           MSG_MINIMAL: true
       - name: Notify failed minor or patch update
         if: >-
@@ -140,7 +137,6 @@ jobs:
         env:
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
           SLACK_FOOTER: ""
-          SLACK_TITLE: "${{ github.event.repository.name }}: Dependabot workflow failed"
-          SLACK_MESSAGE: "<@U19E5RFML> ${{ steps.pr.outputs.url }}"
+          SLACK_MESSAGE: "${{ github.event.repository.name }}: Dependabot minor/patch workflow failed <@U19E5RFML>: ${{ steps.pr.outputs.url }}"
           SLACK_COLOR: failure
           MSG_MINIMAL: true

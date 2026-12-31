@@ -17,6 +17,5 @@ jobs:
         env:
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
           SLACK_FOOTER: ""
-          SLACK_TITLE: "${{ github.event.repository.name }}: Slack notification test"
-          SLACK_MESSAGE: "<@U19E5RFML> Manual test from ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          SLACK_MESSAGE: "${{ github.event.repository.name }}: Slack notification test <@U19E5RFML>: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           MSG_MINIMAL: true
