@@ -20,6 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       pull-requests: read
+    env:
+      SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
     steps:
       - name: Fetch Dependabot metadata
         id: metadata
@@ -28,13 +30,13 @@ jobs:
           github-token: ${{ github.token }}
       - name: Notify merged minor or patch update
         if: >-
+          env.SLACK_WEBHOOK != '' &&
           github.event.action == 'closed' &&
           github.event.pull_request.merged == true &&
           (steps.metadata.outputs.update-type == 'version-update:semver-minor' ||
           steps.metadata.outputs.update-type == 'version-update:semver-patch')
         uses: rtCamp/action-slack-notify@133a271f54f5c7a719f2b2c94eb67c03b98dc151 # v2.4.1
         env:
-          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
           SLACK_FOOTER: ""
           SLACK_MESSAGE: "${{ github.event.repository.name }}: Dependabot minor/patch update merged: ${{ github.event.pull_request.html_url }}"
           MSG_MINIMAL: true
@@ -48,6 +50,8 @@ jobs:
       contents: read
       issues: read
       pull-requests: read
+    env:
+      SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
     steps:
       - name: Resolve Dependabot PR and update type
         id: pr
@@ -112,30 +116,32 @@ jobs:
           echo "automatically-assigned=$assigned" >> "$GITHUB_OUTPUT"
       - name: Notify merged minor or patch update
         if: >-
+          env.SLACK_WEBHOOK != '' &&
           github.event.workflow_run.conclusion == 'success' &&
           steps.pr.outputs.merged-during-run == 'true' &&
           (steps.pr.outputs.update-type == 'minor' || steps.pr.outputs.update-type == 'patch')
         uses: rtCamp/action-slack-notify@133a271f54f5c7a719f2b2c94eb67c03b98dc151 # v2.4.1
         env:
-          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
           SLACK_FOOTER: ""
           SLACK_MESSAGE: "${{ github.event.repository.name }}: Dependabot minor/patch update merged: ${{ steps.pr.outputs.url }}"
           MSG_MINIMAL: true
       - name: Notify assigned major update
-        if: steps.pr.outputs.update-type == 'major' && steps.pr.outputs.automatically-assigned == 'true'
+        if: >-
+          env.SLACK_WEBHOOK != '' &&
+          steps.pr.outputs.update-type == 'major' &&
+          steps.pr.outputs.automatically-assigned == 'true'
         uses: rtCamp/action-slack-notify@133a271f54f5c7a719f2b2c94eb67c03b98dc151 # v2.4.1
         env:
-          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
           SLACK_FOOTER: ""
           SLACK_MESSAGE: "${{ github.event.repository.name }}: Dependabot major update assigned to <@U19E5RFML>: ${{ steps.pr.outputs.url }}"
           MSG_MINIMAL: true
       - name: Notify failed minor or patch update
         if: >-
+          env.SLACK_WEBHOOK != '' &&
           github.event.workflow_run.conclusion == 'failure' &&
           (steps.pr.outputs.update-type == 'minor' || steps.pr.outputs.update-type == 'patch')
         uses: rtCamp/action-slack-notify@133a271f54f5c7a719f2b2c94eb67c03b98dc151 # v2.4.1
         env:
-          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
           SLACK_FOOTER: ""
           SLACK_MESSAGE: "${{ github.event.repository.name }}: Dependabot minor/patch workflow failed <@U19E5RFML>: ${{ steps.pr.outputs.url }}"
           SLACK_COLOR: failure
