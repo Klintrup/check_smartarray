@@ -35,9 +35,8 @@ jobs:
         uses: rtCamp/action-slack-notify@133a271f54f5c7a719f2b2c94eb67c03b98dc151 # v2.4.1
         env:
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
-          SLACK_USERNAME: ${{ github.event.repository.name }}
           SLACK_FOOTER: ""
-          SLACK_TITLE: Dependabot merged
+          SLACK_TITLE: "${{ github.event.repository.name }}: Dependabot merged"
           SLACK_MESSAGE: "${{ github.event.pull_request.html_url }}"
           MSG_MINIMAL: true
   dependabot-workflow-notification:
@@ -120,9 +119,8 @@ jobs:
         uses: rtCamp/action-slack-notify@133a271f54f5c7a719f2b2c94eb67c03b98dc151 # v2.4.1
         env:
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
-          SLACK_USERNAME: ${{ github.event.repository.name }}
           SLACK_FOOTER: ""
-          SLACK_TITLE: Dependabot merged
+          SLACK_TITLE: "${{ github.event.repository.name }}: Dependabot merged"
           SLACK_MESSAGE: "${{ steps.pr.outputs.url }}"
           MSG_MINIMAL: true
       - name: Notify assigned major update
@@ -130,11 +128,9 @@ jobs:
         uses: rtCamp/action-slack-notify@133a271f54f5c7a719f2b2c94eb67c03b98dc151 # v2.4.1
         env:
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
-          SLACK_USERNAME: ${{ github.event.repository.name }}
           SLACK_FOOTER: ""
-          SLACK_TITLE: Dependabot major update
-          SLACK_MESSAGE: "@Klintrup ${{ steps.pr.outputs.url }}"
-          SLACK_LINK_NAMES: true
+          SLACK_TITLE: "${{ github.event.repository.name }}: Dependabot major update"
+          SLACK_MESSAGE: "<@U19E5RFML> ${{ steps.pr.outputs.url }}"
           MSG_MINIMAL: true
       - name: Notify failed minor or patch update
         if: >-
@@ -143,10 +139,8 @@ jobs:
         uses: rtCamp/action-slack-notify@133a271f54f5c7a719f2b2c94eb67c03b98dc151 # v2.4.1
         env:
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
-          SLACK_USERNAME: ${{ github.event.repository.name }}
           SLACK_FOOTER: ""
-          SLACK_TITLE: Dependabot workflow failed
-          SLACK_MESSAGE: "@Klintrup ${{ steps.pr.outputs.url }}"
-          SLACK_LINK_NAMES: true
+          SLACK_TITLE: "${{ github.event.repository.name }}: Dependabot workflow failed"
+          SLACK_MESSAGE: "<@U19E5RFML> ${{ steps.pr.outputs.url }}"
           SLACK_COLOR: failure
           MSG_MINIMAL: true

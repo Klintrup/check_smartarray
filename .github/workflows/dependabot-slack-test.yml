@@ -16,8 +16,7 @@ jobs:
         uses: rtCamp/action-slack-notify@133a271f54f5c7a719f2b2c94eb67c03b98dc151 # v2.4.1
         env:
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
-          SLACK_USERNAME: ${{ github.event.repository.name }}
           SLACK_FOOTER: ""
-          SLACK_TITLE: Slack notification test
+          SLACK_TITLE: "${{ github.event.repository.name }}: Slack notification test"
           SLACK_MESSAGE: "<@U19E5RFML> Manual test from ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           MSG_MINIMAL: true
