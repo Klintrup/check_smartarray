@@ -12,10 +12,24 @@ on:
       - MegaLinter
     types:
       - completed
+  workflow_dispatch:
 
 permissions: {}
 
 jobs:
+  test-notification:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Send test notification
+        uses: rtCamp/action-slack-notify@133a271f54f5c7a719f2b2c94eb67c03b98dc151 # v2.4.1
+        env:
+          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
+          SLACK_TITLE: Slack notification test
+          SLACK_MESSAGE: "Manual test from ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          MSG_MINIMAL: true
+
   pull-request-notification:
     if: github.event_name == 'pull_request_target' && github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
