@@ -3,7 +3,6 @@ name: Dependabot Slack notifications
 on:
   pull_request_target:
     types:
-      - assigned
       - closed
     branches:
       - main
@@ -26,6 +25,8 @@ jobs:
         uses: rtCamp/action-slack-notify@133a271f54f5c7a719f2b2c94eb67c03b98dc151 # v2.4.1
         env:
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
+          SLACK_USERNAME: ${{ github.event.repository.name }}
+          SLACK_FOOTER: ""
           SLACK_TITLE: Slack notification test
           SLACK_MESSAGE: "Manual test from ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           MSG_MINIMAL: true
@@ -50,31 +51,20 @@ jobs:
         uses: rtCamp/action-slack-notify@133a271f54f5c7a719f2b2c94eb67c03b98dc151 # v2.4.1
         env:
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
+          SLACK_USERNAME: ${{ github.event.repository.name }}
+          SLACK_FOOTER: ""
           SLACK_TITLE: Dependabot merged
           SLACK_MESSAGE: "${{ github.event.pull_request.html_url }}"
           MSG_MINIMAL: true
-      - name: Notify assigned major update
-        if: >-
-          github.event.action == 'assigned' &&
-          contains(github.event.pull_request.assignees.*.login, 'Klintrup') &&
-          steps.metadata.outputs.update-type == 'version-update:semver-major'
-        uses: rtCamp/action-slack-notify@133a271f54f5c7a719f2b2c94eb67c03b98dc151 # v2.4.1
-        env:
-          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
-          SLACK_TITLE: Dependabot major update
-          SLACK_MESSAGE: "@Klintrup ${{ github.event.pull_request.html_url }}"
-          SLACK_LINK_NAMES: true
-          MSG_MINIMAL: true
-
-  failed-workflow-notification:
+  dependabot-workflow-notification:
     if: >-
       github.event_name == 'workflow_run' &&
-      github.event.workflow_run.conclusion == 'failure' &&
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      issues: read
       pull-requests: read
     steps:
       - name: Resolve Dependabot PR and update type
@@ -83,44 +73,73 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           REPOSITORY: ${{ github.repository }}
+          RUN_STARTED_AT: ${{ github.event.workflow_run.run_started_at }}
         shell: bash
         run: |
           pr=$(gh api "repos/$REPOSITORY/commits/$HEAD_SHA/pulls" \
-            --jq '[.[] | select(.user.login == "dependabot[bot]") | {url: .html_url, title: .title}] | first // empty')
+            --jq '[.[] | select(.user.login == "dependabot[bot]") | {number: .number, url: .html_url, title: .title}] | first // empty')
           if [[ -z "$pr" ]]; then
             echo "No Dependabot PR found for workflow run"
             exit 0
           fi
 
           title=$(jq -r '.title' <<< "$pr")
-          if [[ ! "$title" =~ from[[:space:]]v?([0-9]+)\.([0-9]+)\.([0-9]+)([-+][^[:space:]]+)?[[:space:]]to[[:space:]]v?([0-9]+)\.([0-9]+)\.([0-9]+) ]]; then
+          if [[ ! "$title" =~ from[[:space:]]v?([0-9]+)(\.([0-9]+))?(\.([0-9]+))?([-+][^[:space:]]+)?[[:space:]]to[[:space:]]v?([0-9]+)(\.([0-9]+))?(\.([0-9]+))?([-+][^[:space:]]+)? ]]; then
             echo "Could not classify Dependabot update from PR title"
             exit 0
           fi
 
           old_major=$((10#${BASH_REMATCH[1]}))
-          old_minor=$((10#${BASH_REMATCH[2]}))
-          new_major=$((10#${BASH_REMATCH[5]}))
-          new_minor=$((10#${BASH_REMATCH[6]}))
+          old_minor=${BASH_REMATCH[3]:-0}
+          old_minor=$((10#$old_minor))
+          old_patch=${BASH_REMATCH[5]:-0}
+          old_patch=$((10#$old_patch))
+          new_major=$((10#${BASH_REMATCH[7]}))
+          new_minor=${BASH_REMATCH[9]:-0}
+          new_minor=$((10#$new_minor))
+          new_patch=${BASH_REMATCH[11]:-0}
+          new_patch=$((10#$new_patch))
 
           if (( new_major > old_major )); then
             update_type=major
           elif (( new_major == old_major && new_minor > old_minor )); then
             update_type=minor
-          elif (( new_major == old_major && new_minor == old_minor )); then
+          elif (( new_major == old_major && new_minor == old_minor && new_patch > old_patch )); then
             update_type=patch
           else
-            echo "Version change is not a minor or patch update"
-            exit 0
+            echo "Version change is not an upgrade"
+            update_type=unknown
           fi
 
-          echo "url=$(jq -r '.url' <<< "$pr")" >> "$GITHUB_OUTPUT"
+          number=$(jq -r '.number' <<< "$pr")
+          url=$(jq -r '.url' <<< "$pr")
+          assigned=$(gh api --paginate "repos/$REPOSITORY/issues/$number/events" |
+            jq -s --arg started_at "$RUN_STARTED_AT" \
+              '[.[][] | select(.event == "assigned" and .assignee.login == "Klintrup" and .actor.login == "github-actions[bot]" and .created_at >= $started_at)] | length > 0')
+
+          echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "update-type=$update_type" >> "$GITHUB_OUTPUT"
-      - name: Notify failed minor or patch update
-        if: steps.pr.outputs.update-type == 'minor' || steps.pr.outputs.update-type == 'patch'
+          echo "automatically-assigned=$assigned" >> "$GITHUB_OUTPUT"
+      - name: Notify assigned major update
+        if: steps.pr.outputs.update-type == 'major' && steps.pr.outputs.automatically-assigned == 'true'
         uses: rtCamp/action-slack-notify@133a271f54f5c7a719f2b2c94eb67c03b98dc151 # v2.4.1
         env:
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
+          SLACK_USERNAME: ${{ github.event.repository.name }}
+          SLACK_FOOTER: ""
+          SLACK_TITLE: Dependabot major update
+          SLACK_MESSAGE: "@Klintrup ${{ steps.pr.outputs.url }}"
+          SLACK_LINK_NAMES: true
+          MSG_MINIMAL: true
+      - name: Notify failed minor or patch update
+        if: >-
+          github.event.workflow_run.conclusion == 'failure' &&
+          (steps.pr.outputs.update-type == 'minor' || steps.pr.outputs.update-type == 'patch')
+        uses: rtCamp/action-slack-notify@133a271f54f5c7a719f2b2c94eb67c03b98dc151 # v2.4.1
+        env:
+          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
+          SLACK_USERNAME: ${{ github.event.repository.name }}
+          SLACK_FOOTER: ""
           SLACK_TITLE: Dependabot workflow failed
           SLACK_MESSAGE: "@Klintrup ${{ steps.pr.outputs.url }}"
           SLACK_LINK_NAMES: true
